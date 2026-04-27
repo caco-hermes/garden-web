@@ -1,0 +1,82 @@
+{% extends "devices/base.html" %}
+
+{% block title %}{{ machine.name }} — Garden{% endblock %}
+
+{% block content %}
+<p><a href="{% url 'dashboard' %}">← Dashboard</a></p>
+
+<section class="card">
+  <h2 style="margin-top:0;">{{ machine.name }}</h2>
+  <p class="muted">device_id: <code>{{ machine.device_id }}</code>
+    {% if machine.is_active %}<span>· active</span>{% else %}<span>· inactive</span>{% endif %}
+  </p>
+  {% if machine.description %}<p>{{ machine.description }}</p>{% endif %}
+  <p><strong>API key</strong> (keep secret; use header <code>X-Device-Key</code> on HTTP APIs):</p>
+  <pre>{{ machine.api_key }}</pre>
+  <p class="muted">Rotate the key from Django admin if it leaks.</p>
+</section>
+
+<section class="card">
+  <h3 style="margin-top:0;">MQTT topics</h3>
+  <p class="muted">Subscribe on the Pi for server → device:</p>
+  <pre>garden/{{ machine.device_id }}/down</pre>
+  <p class="muted">Publish from the Pi to the server (stored by the MQTT bridge):</p>
+  <pre>garden/{{ machine.device_id }}/up</pre>
+</section>
+
+<section class="card">
+  <h3 style="margin-top:0;">HTTP APIs (polling / NAT-friendly)</h3>
+  <p class="muted">Poll for pending outbound messages (marks them fetched):</p>
+  <pre>GET {% if request.is_secure %}https{% else %}http{% endif %}://{{ request.get_host }}/api/devices/{{ machine.device_id }}/poll/
+Header: X-Device-Key: &lt;api_key&gt;</pre>
+  <p class="muted">Send inbound JSON/text from the Pi:</p>
+  <pre>POST {% if request.is_secure %}https{% else %}http{% endif %}://{{ request.get_host }}/api/devices/{{ machine.device_id }}/ingest/
+Header: X-Device-Key: &lt;api_key&gt;
+Body: JSON or text</pre>
+  <p class="muted">Heartbeat (updates last seen):</p>
+  <pre>GET {% if request.is_secure %}https{% else %}http{% endif %}://{{ request.get_host }}/api/devices/{{ machine.device_id }}/ping/
+Header: X-Device-Key: &lt;api_key&gt;</pre>
+</section>
+
+<section class="card">
+  <h3 style="margin-top:0;">Send a message to this device</h3>
+  <form method="post">
+    {% csrf_token %}
+    <input type="hidden" name="send_message" value="1">
+    {{ send_form.as_p }}
+    <button type="submit">Send</button>
+  </form>
+</section>
+
+<section class="card">
+  <h3 style="margin-top:0;">Message history</h3>
+  {% if messages %}
+    <table>
+      <thead>
+        <tr>
+          <th>When</th>
+          <th>Dir</th>
+          <th>Mode</th>
+          <th>MQTT sent</th>
+          <th>HTTP fetched</th>
+          <th>Payload</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for msg in messages %}
+          <tr>
+            <td>{{ msg.created_at }}</td>
+            <td>{{ msg.direction }}</td>
+            <td>{{ msg.delivery_mode }}</td>
+            <td>{% if msg.sent_via_mqtt_at %}yes{% else %}—{% endif %}</td>
+            <td>{% if msg.fetched_via_http_at %}yes{% else %}—{% endif %}</td>
+            <td><code>{{ msg.payload|truncatechars:120 }}</code></td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p class="muted">No messages yet.</p>
+  {% endif %}
+</section>
+{% endblock %}

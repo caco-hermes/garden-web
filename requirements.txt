@@ -1,0 +1,4 @@
+# Django web + embedded MQTT broker (amqtt) + MQTT client (paho-mqtt)
+Django>=5.2,<7
+paho-mqtt>=2.0,<3
+amqtt>=0.11,<0.12

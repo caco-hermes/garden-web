@@ -1,0 +1,70 @@
+{% extends "devices/base.html" %}
+
+{% block title %}Dashboard — Garden{% endblock %}
+
+{% block content %}
+<section class="card">
+  <h2 style="margin-top:0;">Register a machine</h2>
+  <p class="muted">Each device gets a unique <code>device_id</code> (used in MQTT topics and URLs) and a secret API key (shown on the device page after creation).</p>
+  <form method="post">
+    {% csrf_token %}
+    <input type="hidden" name="create_machine" value="1">
+    {{ machine_form.as_p }}
+    <button type="submit">Add machine</button>
+  </form>
+</section>
+
+<section class="card">
+  <h2 style="margin-top:0;">Machines</h2>
+  {% if machines %}
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>device_id</th>
+          <th>Last seen</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for m in machines %}
+          <tr>
+            <td><a href="{% url 'machine_detail' m.device_id %}">{{ m.name }}</a></td>
+            <td><code>{{ m.device_id }}</code></td>
+            <td>{% if m.last_seen_at %}{{ m.last_seen_at }}{% else %}—{% endif %}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p class="muted">No machines yet.</p>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2 style="margin-top:0;">Recent messages</h2>
+  {% if recent_messages %}
+    <table>
+      <thead>
+        <tr>
+          <th>When</th>
+          <th>Device</th>
+          <th>Dir</th>
+          <th>Preview</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for msg in recent_messages %}
+          <tr>
+            <td>{{ msg.created_at }}</td>
+            <td><a href="{% url 'machine_detail' msg.machine.device_id %}">{{ msg.machine.device_id }}</a></td>
+            <td>{{ msg.direction }}</td>
+            <td><code>{{ msg.payload|truncatechars:80 }}</code></td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p class="muted">No messages yet.</p>
+  {% endif %}
+</section>
+{% endblock %}
